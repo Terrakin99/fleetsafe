@@ -4,6 +4,9 @@ FleetSafe is a Protocol 28 CAP-85 upgrade control plane for Soroban contract fle
 
 Built for **Stellar Hacks: Full Orbit** on `soroban-sdk 30.0.0` and Stellar Testnet.
 
+- **Live Interactive Control Plane:** https://fleetsafe-1kv.pages.dev
+- **Canonical Testnet Contract:** [`CAEN6SUC5HVEGWNE6WBDP4HMVDIC3DG7TMZFNJDVKFHZY3NSUSB22EPQ`](https://stellar.expert/explorer/testnet/contract/CAEN6SUC5HVEGWNE6WBDP4HMVDIC3DG7TMZFNJDVKFHZY3NSUSB22EPQ)
+
 ## Why This Exists
 
 Protocol 28 shipped CAP-85 (`ContractExecutable::ExternalRef` and `Env::executable_refs()`), allowing one write on a manager contract to upgrade hundreds of vaults, smart wallets, or liquidity pools in a single ledger.
