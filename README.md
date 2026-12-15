@@ -5,6 +5,7 @@ FleetSafe is a Protocol 28 CAP-85 upgrade control plane for Soroban contract fle
 Built for **Stellar Hacks: Full Orbit** on `soroban-sdk 30.0.0` and Stellar Testnet.
 
 - **Live Interactive Control Plane:** https://fleetsafe-1kv.pages.dev
+-  **83-Second Demo Video:** https://youtu.be/2tyglZnjRnA
 - **Canonical Testnet Contract:** [`CAEN6SUC5HVEGWNE6WBDP4HMVDIC3DG7TMZFNJDVKFHZY3NSUSB22EPQ`](https://stellar.expert/explorer/testnet/contract/CAEN6SUC5HVEGWNE6WBDP4HMVDIC3DG7TMZFNJDVKFHZY3NSUSB22EPQ)
 
 ## Why This Exists
