@@ -10,3 +10,6 @@ web/dist/
 .DS_Store
 *.log
 .planning/
+demo/raw/
+demo/frames/
+demo/*.mp4
