@@ -1,0 +1,16 @@
+[package]
+name = "fleetsafe-manager"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+vault-v1 = { path = "../vault-v1" }
+vault-v2-good = { path = "../vault-v2-good" }
+vault-v2-bad = { path = "../vault-v2-bad" }

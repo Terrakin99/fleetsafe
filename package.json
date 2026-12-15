@@ -1,0 +1,18 @@
+{
+  "name": "fleetsafe",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Protocol 28 CAP-85 atomic fleet upgrade control plane with on-chain canary invariant gate and 1-tx guardian rollback on Stellar Soroban.",
+  "scripts": {
+    "verify:testnet": "node scripts/verify.mjs",
+    "verify:canonical": "node scripts/verify.mjs --canonical-only",
+    "deploy:testnet": "node scripts/deploy-canonical.mjs",
+    "build:contracts": "node scripts/build-contracts.mjs",
+    "web:dev": "npm --prefix web run dev",
+    "web:build": "npm --prefix web run build"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  }
+}

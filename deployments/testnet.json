@@ -1,0 +1,94 @@
+{
+  "network": "testnet",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "networkPassphrase": "Test SDF Network ; September 2015",
+  "explorerTxBase": "https://stellar.expert/explorer/testnet/tx/",
+  "explorerContractBase": "https://stellar.expert/explorer/testnet/contract/",
+  "xlmSacId": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "wasms": {
+    "manager": "2ab6604b6789bd6de0a28551d378538dbb36b404503feb2ee59ddc71c4b61f04",
+    "vaultV1": "2ddd6c9717662811323b5cb731f241576e571500eccec37943f29ef9b5c3464c",
+    "vaultV2Good": "ea6c0fb973f701b317510d8488cdf0438dcfe8aeb87e650984728b5d0bb19354",
+    "vaultV2Bad": "973cb25c2ae8eb2e9fa3f4178b7e7dd7a9db13d08d7a637b960ec3f20aae2e7a"
+  },
+  "canonical": {
+    "managerId": "CAEN6SUC5HVEGWNE6WBDP4HMVDIC3DG7TMZFNJDVKFHZY3NSUSB22EPQ",
+    "admin": "GCUIOH4MFAEC263NJBCFJF7WSVSOB35SZXBK2CBSKLD2ZHUCHSRXAOCN",
+    "guardian": "GAAEDO2EZ6DW63SGIWDQGS2RJ6GX6YLBFOZWPDICPUJDGWW7UBLX6QCR",
+    "deployedAt": "2026-12-15T08:57:22.550Z",
+    "proofTxs": [
+      {
+        "step": "deploy",
+        "label": "Deploy FleetSafeManager (CAP-85 canary + prod refs -> v1)",
+        "txHash": "c03942b7a65839c5a1b81ef49360ae57442fc9af1e28b0e63e776d687fa50cf1",
+        "ledger": 6260268,
+        "outcome": "info",
+        "detail": "Manager CAEN6SUC5HVEGWNE6WBDP4HMVDIC3DG7TMZFNJDVKFHZY3NSUSB22EPQ initialized with max_fee_bps=500"
+      },
+      {
+        "step": "bootstrap",
+        "label": "Bootstrap 3-vault XLM SAC fleet (1 Canary + 2 Prod)",
+        "txHash": "75cbed08321330d3884a32f2b173ed29083e4b8c7abcb81b4bd949e943615af0",
+        "ledger": 6260269,
+        "outcome": "passed",
+        "detail": "Deployed 3 CAP-85 ExternalRef vaults seeded with 10 XLM each + 5 XLM probe reserve"
+      },
+      {
+        "step": "stage_bad",
+        "label": "Stage buggy v2 WASM on canary ref (prod stays v1)",
+        "txHash": "22faa7b91f8553b376576c2f5720ce5a8b3695ad543266211b06a05c66b33be0",
+        "ledger": 6260270,
+        "outcome": "info",
+        "detail": "Canary ref switched to 973cb25c2a...ae2e7a; prod fleet untouched"
+      },
+      {
+        "step": "probe_bad",
+        "label": "On-chain canary probe REJECTS buggy v2 & quarantines canary",
+        "txHash": "5a5884f1fca77ab44cdbf64390a2acb1c66c2fb969dcd22110c3e4713f2fa961",
+        "ledger": 6260271,
+        "outcome": "blocked",
+        "detail": "Caught code=110, xlm_delta=-100000 stroops, fee=1500 bps; canary auto-reset to v1"
+      },
+      {
+        "step": "stage_good",
+        "label": "Stage valid v2-good WASM on canary ref",
+        "txHash": "39a14d80755baf8ee71250f8cfce94a2092dc6dcfcbae2b296dc0b764b835c28",
+        "ledger": 6260272,
+        "outcome": "info",
+        "detail": "Canary ref switched to ea6c0fb973...b19354 (25 bps institutional fee)"
+      },
+      {
+        "step": "probe_good",
+        "label": "On-chain canary probe PASSES all 4 invariants (0 stroop drift)",
+        "txHash": "1a703a87cad3c45be43241ffa71662fdadca18676676e56eecf87f9b295cf047",
+        "ledger": 6260273,
+        "outcome": "passed",
+        "detail": "v2, schema=1, fee=25 bps, xlm_delta=0; VerifiedReceipt recorded"
+      },
+      {
+        "step": "promote",
+        "label": "1-tx CAP-85 atomic promotion flips all Prod Vaults v1 -> v2",
+        "txHash": "36b73126cd5cc4665c5aa45d0097448cd0b49def969c015e9ea42ebb75fbab3e",
+        "ledger": 6260274,
+        "outcome": "passed",
+        "detail": "Single prod executable_ref write upgraded both Prod Vaults atomically to v2_safe (25 bps)"
+      },
+      {
+        "step": "rollback",
+        "label": "1-tx Guardian emergency rollback snaps entire fleet v2 -> v1",
+        "txHash": "90cdbf002117f9bd5c166d184a724cab86b00e7881cfa50962996bb38031bed0",
+        "ledger": 6260275,
+        "outcome": "passed",
+        "detail": "Independent guardian key restored both prod and canary CAP-85 refs to v1_base in 1 tx"
+      },
+      {
+        "step": "repromote",
+        "label": "Re-promote verified v2-good after rollback drill",
+        "txHash": "6b613f0ca2a2f129a4ed3fc8eae80626d1c76889c9505fc567ca36db75a70d70",
+        "ledger": 6260278,
+        "outcome": "passed",
+        "detail": "Canonical showcase fleet currently live at v2_safe (25 bps) with v1 rollback ready"
+      }
+    ]
+  }
+}

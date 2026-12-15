@@ -1,0 +1,12 @@
+/target/
+**/target/
+test_snapshots/
+**/test_snapshots/
+node_modules/
+web/dist/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+.planning/
