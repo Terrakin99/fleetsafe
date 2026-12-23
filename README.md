@@ -8,6 +8,8 @@ Built for **Stellar Hacks: Full Orbit** on `soroban-sdk 30.0.0` and Stellar Test
 - **83-Second Demo Video:** https://youtu.be/2tyglZnjRnA
 - **Canonical Testnet Contract:** [`CAEN6SUC5HVEGWNE6WBDP4HMVDIC3DG7TMZFNJDVKFHZY3NSUSB22EPQ`](https://stellar.expert/explorer/testnet/contract/CAEN6SUC5HVEGWNE6WBDP4HMVDIC3DG7TMZFNJDVKFHZY3NSUSB22EPQ)
 
+[![Watch the FleetSafe 83-Second Demo](https://img.youtube.com/vi/2tyglZnjRnA/hqdefault.jpg)](https://youtu.be/2tyglZnjRnA)
+
 ## Why This Exists
 
 Protocol 28 shipped CAP-85 (`ContractExecutable::ExternalRef` and `Env::executable_refs()`), allowing one write on a manager contract to upgrade hundreds of vaults, smart wallets, or liquidity pools in a single ledger.
