@@ -3,12 +3,14 @@ import {
   AlertTriangle,
   ArrowUpRight,
   CheckCircle2,
+  Play,
   RefreshCw,
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
   Terminal,
   Wallet,
+  X,
 } from 'lucide-react';
 import rawConfig from './config/testnet.json';
 import {
@@ -66,6 +68,7 @@ export default function App() {
   const [loading, setLoading] = useState<boolean>(true);
   const [busyLabel, setBusyLabel] = useState<string>('');
   const [notice, setNotice] = useState<NoticeState | null>(null);
+  const [showQuickStart, setShowQuickStart] = useState<boolean>(true);
 
   const activeManagerId = mode === 'showcase' ? CONFIG.canonical.managerId : sandboxManagerId;
   const activeTxs = mode === 'showcase' ? CONFIG.canonical.proofTxs : sandboxTxs;
@@ -369,12 +372,213 @@ export default function App() {
     setNotice(null);
   };
 
+  const handleRunJudgeDemo = async () => {
+    setMode('sandbox');
+    setNotice(null);
+
+    try {
+      let activeSigner = signer;
+      if (!activeSigner) {
+        setBusyLabel('Step 1/5: Creating ephemeral Testnet account via Friendbot...');
+        const created = createEphemeralSigner();
+        activeSigner = created.signer;
+        setSigner(activeSigner);
+        try {
+          sessionStorage.setItem(SESSION_SECRET_KEY, created.secret);
+        } catch {
+          // Ignore storage issues
+        }
+        await fundTestnetAccount(activeSigner.publicKey);
+      }
+
+      let managerId = sandboxManagerId;
+      let currentTxs: ProofTx[] = sandboxTxs;
+
+      if (!managerId || (status && status.prodWasm !== CONFIG.wasms.vaultV1)) {
+        if (activeSigner.kind === 'ephemeral') {
+          setBusyLabel('Step 1/5: Funding Testnet account via Friendbot...');
+          await fundTestnetAccount(activeSigner.publicKey);
+        }
+        setBusyLabel('Step 1/5: Deploying isolated 3-vault Testnet fleet...');
+        const deployed = await deploySandboxFleet(CONFIG, activeSigner);
+        managerId = deployed.managerId;
+        setSandboxManagerId(managerId);
+        currentTxs = [
+          {
+            step: 'bootstrap',
+            label: 'Bootstrap 1 Canary + 2 Prod XLM SAC vaults (all v1)',
+            txHash: deployed.bootstrapTxHash,
+            ledger: deployed.ledger,
+            outcome: 'passed',
+            detail: 'Seeded 3 CAP-85 ExternalRef vaults with 10 XLM each + 5 XLM probe reserve',
+          },
+          {
+            step: 'deploy',
+            label: 'Deploy isolated sandbox FleetSafeManager',
+            txHash: deployed.deployTxHash,
+            ledger: deployed.ledger,
+            outcome: 'info',
+            detail: `Admin & Guardian: ${shortId(activeSigner.publicKey)}`,
+          },
+        ];
+        setSandboxTxs(currentTxs);
+        try {
+          sessionStorage.setItem(SESSION_MANAGER_KEY, managerId);
+          sessionStorage.setItem(SESSION_TXS_KEY, JSON.stringify(currentTxs));
+        } catch {
+          // Ignore storage issues
+        }
+        await refreshFleet(managerId);
+      }
+
+      const pushTx = (tx: ProofTx) => {
+        currentTxs = [tx, ...currentTxs];
+        setSandboxTxs(currentTxs);
+        try {
+          sessionStorage.setItem(SESSION_TXS_KEY, JSON.stringify(currentTxs));
+        } catch {
+          // Ignore storage issues
+        }
+      };
+
+      // Step 2: Stage & probe bad v2
+      setBusyLabel('Step 2/5: Staging & probing buggy v2 (expect on-chain rejection)...');
+      const badStage = await stageCanaryTx(
+        CONFIG.rpcUrl,
+        activeSigner,
+        managerId,
+        CONFIG.wasms.vaultV2Bad
+      );
+      pushTx({
+        step: 'stage_bad',
+        label: 'Stage buggy v2 (vault_v2_bad) on canary ref only',
+        txHash: badStage.txHash,
+        ledger: badStage.ledger,
+        outcome: 'info',
+        detail: `CAP-85 canary ref switched to ${shortId(CONFIG.wasms.vaultV2Bad, 8, 6)}; prod vaults untouched`,
+      });
+
+      const badProbe = await probeCanaryTx(CONFIG.rpcUrl, activeSigner, managerId);
+      pushTx({
+        step: 'probe_bad',
+        label: 'Canary probe rejected buggy v2 and quarantined canary',
+        txHash: badProbe.txHash,
+        ledger: badProbe.ledger,
+        outcome: 'blocked',
+        detail: `${FAILURE_LABELS[badProbe.report.failureCode] || `Code ${badProbe.report.failureCode}`} (delta ${formatXlm(badProbe.report.xlmDelta)}, fee ${badProbe.report.observedFeeBps} bps). Canary auto-reset to prod v1.`,
+      });
+      await refreshFleet(managerId);
+
+      // Step 3: Stage & probe good v2
+      setBusyLabel('Step 3/5: Staging & probing safe v2 (4 invariants + 0 stroop drift)...');
+      const goodStage = await stageCanaryTx(
+        CONFIG.rpcUrl,
+        activeSigner,
+        managerId,
+        CONFIG.wasms.vaultV2Good
+      );
+      pushTx({
+        step: 'stage_good',
+        label: 'Stage valid v2 (vault_v2_good) on canary ref only',
+        txHash: goodStage.txHash,
+        ledger: goodStage.ledger,
+        outcome: 'info',
+        detail: `CAP-85 canary ref switched to ${shortId(CONFIG.wasms.vaultV2Good, 8, 6)}; prod vaults untouched`,
+      });
+
+      const goodProbe = await probeCanaryTx(CONFIG.rpcUrl, activeSigner, managerId);
+      pushTx({
+        step: 'probe_good',
+        label: 'Canary probe passed all 4 invariants (0 stroop drift)',
+        txHash: goodProbe.txHash,
+        ledger: goodProbe.ledger,
+        outcome: 'passed',
+        detail: `v${goodProbe.report.observedVersion}, schema=${goodProbe.report.observedSchema}, fee=${goodProbe.report.observedFeeBps} bps, VerifiedReceipt stored`,
+      });
+      await refreshFleet(managerId);
+
+      // Step 4: 1-tx CAP-85 atomic promotion
+      setBusyLabel('Step 4/5: Promoting both Prod Vaults atomically in 1 CAP-85 tx...');
+      const promoteRes = await promoteProdTx(
+        CONFIG.rpcUrl,
+        activeSigner,
+        managerId,
+        CONFIG.wasms.vaultV2Good
+      );
+      pushTx({
+        step: 'promote',
+        label: '1-tx CAP-85 atomic promotion flipped all Prod Vaults to v2',
+        txHash: promoteRes.txHash,
+        ledger: promoteRes.ledger,
+        outcome: 'passed',
+        detail: `Single prod executable_ref write upgraded both Prod Vaults to ${shortId(CONFIG.wasms.vaultV2Good, 8, 6)}`,
+      });
+      await refreshFleet(managerId);
+
+      // Step 5: 1-tx Guardian emergency rollback
+      setBusyLabel('Step 5/5: Running 1-tx Guardian rollback back to v1...');
+      const rollbackRes = await rollbackProdTx(CONFIG.rpcUrl, activeSigner, managerId);
+      pushTx({
+        step: 'rollback',
+        label: '1-tx Guardian rollback restored entire fleet to previous WASM',
+        txHash: rollbackRes.txHash,
+        ledger: rollbackRes.ledger,
+        outcome: 'passed',
+        detail: 'Both prod and canary CAP-85 refs snapped back atomically in 1 transaction',
+      });
+      await refreshFleet(managerId);
+
+      setNotice({
+        tone: 'safe',
+        message:
+          'Live Testnet demo complete: buggy v2 blocked on canary, safe v2 passed all 4 invariants, 1-tx CAP-85 promotion upgraded both Prod Vaults, and 1-tx Guardian rollback restored v1. Click any tx hash below to verify on Stellar Expert.',
+      });
+    } catch (err) {
+      setNotice({
+        tone: 'danger',
+        message: `Live demo stopped: ${err instanceof Error ? err.message : String(err)}`,
+      });
+    } finally {
+      setBusyLabel('');
+    }
+  };
+
   const canPromote = Boolean(status?.hasVerifiedReceipt);
   const canRollback = Boolean(status && status.prevProdWasm !== status.prodWasm);
   const isBusy = Boolean(busyLabel);
 
   return (
     <div className="page-shell">
+      {showQuickStart && (
+        <div className="judge-bar" role="region" aria-label="Interactive Testnet demo">
+          <div className="judge-bar-inner">
+            <span className="judge-bar-copy">
+              <strong>Interactive Demo:</strong> Run the full Canary -&gt; Rollback proof on live
+              Stellar Testnet (no wallet needed).
+            </span>
+            <div className="judge-bar-actions">
+              <button
+                type="button"
+                className="judge-bar-btn"
+                onClick={handleRunJudgeDemo}
+                disabled={isBusy}
+              >
+                <Play size={13} />
+                Run 30s Live Demo (Canary -&gt; Rollback)
+              </button>
+              <button
+                type="button"
+                className="judge-bar-dismiss"
+                aria-label="Dismiss interactive demo bar"
+                onClick={() => setShowQuickStart(false)}
+              >
+                <X size={15} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <header className="topbar">
         <div className="topbar-inner">
           <div className="brand-group">

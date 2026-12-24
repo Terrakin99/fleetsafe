@@ -5,10 +5,24 @@ FleetSafe is a Protocol 28 CAP-85 upgrade control plane for Soroban contract fle
 Built for **Stellar Hacks: Full Orbit** on `soroban-sdk 30.0.0` and Stellar Testnet.
 
 - **Live Interactive Control Plane:** https://fleetsafe-1kv.pages.dev
-- **83-Second Demo Video:** https://youtu.be/2tyglZnjRnA
+- **83-Second Demo Video:** https://www.youtube.com/watch?v=2tyglZnjRnA
 - **Canonical Testnet Contract:** [`CAEN6SUC5HVEGWNE6WBDP4HMVDIC3DG7TMZFNJDVKFHZY3NSUSB22EPQ`](https://stellar.expert/explorer/testnet/contract/CAEN6SUC5HVEGWNE6WBDP4HMVDIC3DG7TMZFNJDVKFHZY3NSUSB22EPQ)
 
-[![Watch the FleetSafe 83-Second Demo](https://img.youtube.com/vi/2tyglZnjRnA/hqdefault.jpg)](https://youtu.be/2tyglZnjRnA)
+[![Watch the FleetSafe 83-Second Demo](https://img.youtube.com/vi/2tyglZnjRnA/hqdefault.jpg)](https://www.youtube.com/watch?v=2tyglZnjRnA)
+
+## Try Live in 30 Seconds (No Wallet Needed)
+
+1. Open **https://fleetsafe-1kv.pages.dev** (loads live Stellar Testnet state immediately, no wallet extension required).
+2. Click **"Run 30s Live Demo (Canary -> Rollback)"** in the top bar.
+3. Watch FleetSafe fund an isolated Friendbot account, deploy a 3-vault CAP-85 fleet on Stellar Testnet, block a buggy `v2` upgrade (`1500 bps` fee + XLM leak), verify a safe `v2` upgrade (`0` stroop drift), promote both production vaults in 1 tx, and roll the fleet back in 1 tx.
+
+![FleetSafe Live Control Plane](docs/media/fleetsafe-control-plane.png)
+
+## Architecture
+
+![FleetSafe Split-Channel CAP-85 Architecture](docs/media/fleetsafe-architecture.png)
+
+![FleetSafe Verified Stellar Testnet Proof Timeline](docs/media/fleetsafe-testnet-proof.png)
 
 ## Why This Exists
 

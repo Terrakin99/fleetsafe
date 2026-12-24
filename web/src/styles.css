@@ -76,6 +76,88 @@ a:hover {
   overflow-x: clip;
 }
 
+/* Slim, dismissible Judge Quick-Start bar */
+.judge-bar {
+  background-color: var(--bg-ink);
+  color: var(--text-inverse);
+  border-bottom: 1px solid #26312a;
+}
+
+.judge-bar-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0.45rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  flex-wrap: wrap;
+}
+
+.judge-bar-copy {
+  font-size: var(--text-sm);
+  color: #dce3de;
+  line-height: 1.35;
+}
+
+.judge-bar-copy strong {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.judge-bar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.judge-bar-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background-color: var(--accent-safe);
+  color: #ffffff;
+  border: 1px solid #168c69;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  padding: 0.34rem 0.75rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 160ms var(--ease-out);
+}
+
+.judge-bar-btn:hover:not(:disabled) {
+  background-color: #128765;
+}
+
+.judge-bar-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.judge-bar-dismiss {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: #b5c0b8;
+  border: none;
+  border-radius: 4px;
+  padding: 0.25rem;
+  cursor: pointer;
+  transition: color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+}
+
+.judge-bar-dismiss:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
 /* Single-line top navigation bar */
 .topbar {
   position: sticky;
@@ -613,10 +695,21 @@ a:hover {
 }
 
 @media (max-width: 640px) {
+  .judge-bar-inner,
   .topbar-inner,
   .workspace {
     padding-left: 1rem;
     padding-right: 1rem;
+  }
+
+  .judge-bar-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .judge-bar-btn {
+    white-space: normal;
+    text-align: left;
   }
 
   .panel {
