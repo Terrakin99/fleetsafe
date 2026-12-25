@@ -1,8 +1,6 @@
 # FleetSafe
 
-FleetSafe is a Protocol 28 CAP-85 upgrade control plane for Soroban contract fleets. It separates upgrades into two CAP-85 executable references (`canary` and `prod`), blocks unverified promotions on-chain with a four-check invariant probe, and lets an independent guardian roll back an entire fleet in one transaction.
-
-Built for **Stellar Hacks: Full Orbit** on `soroban-sdk 30.0.0` and Stellar Testnet.
+FleetSafe is a Protocol 28 CAP-85 upgrade control plane for Soroban contract fleets, built for **Stellar Hacks: Full Orbit** on `soroban-sdk 30.0.0` and Stellar Testnet. It separates upgrades into two CAP-85 executable references (`canary` and `prod`), blocks unverified promotions on-chain with a four-check invariant probe, and lets an independent guardian roll back an entire fleet in one transaction.
 
 - **Live Interactive Control Plane:** https://fleetsafe-1kv.pages.dev
 - **83-Second Demo Video:** https://www.youtube.com/watch?v=2tyglZnjRnA
