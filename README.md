@@ -8,10 +8,10 @@ FleetSafe is a Protocol 28 CAP-85 upgrade control plane for Soroban contract fle
 
 [![Watch the FleetSafe 83-Second Demo](https://img.youtube.com/vi/2tyglZnjRnA/hqdefault.jpg)](https://www.youtube.com/watch?v=2tyglZnjRnA)
 
-## Try Live in 30 Seconds (No Wallet Needed)
+## Try Live in ~60 Seconds (No Wallet Needed)
 
 1. Open **https://fleetsafe-1kv.pages.dev** (loads live Stellar Testnet state immediately, no wallet extension required).
-2. Click **"Run 30s Live Demo (Canary -> Rollback)"** in the top bar.
+2. Click **"Run 1-Click Live Demo (Canary -> Rollback)"** in the top bar.
 3. Watch FleetSafe fund an isolated Friendbot account, deploy a 3-vault CAP-85 fleet on Stellar Testnet, block a buggy `v2` upgrade (`1500 bps` fee + XLM leak), verify a safe `v2` upgrade (`0` stroop drift), promote both production vaults in 1 tx, and roll the fleet back in 1 tx.
 
 ![FleetSafe Live Control Plane](docs/media/fleetsafe-control-plane.png)
@@ -121,6 +121,13 @@ The static React and Vite control plane runs on Cloudflare Pages with zero backe
 
 - **Canonical Showcase Mode:** Reads the pinned Testnet showcase fleet directly from Soroban RPC with links to Stellar Expert.
 - **Live Testnet Sandbox Mode:** Generates an ephemeral Testnet key in `sessionStorage` (funded via Friendbot) or connects Freighter, deploys an isolated 3-vault fleet in 2 transactions, and lets anyone test the full reject, verify, promote, and rollback flow live on Testnet.
+
+## Demo Scope & Production Hardening Notes
+
+- **Why the canonical Canary Vault holds `10.01 XLM` (vs. `10 XLM` deposited):** During ledger `6260271`, `probe_canary()` ran a real `0.1 XLM` deposit/withdraw round-trip against `vault_v2_bad`, which intentionally leaked `0.01 XLM` on withdraw. `FleetSafeManager` caught the exact `-100000` stroop drift, recorded the rejection on-chain, and reset `canary` before `prod` was touched, leaving that `0.01 XLM` trace inside the isolated canary vault as permanent on-chain proof.
+- **Policy signal vs. live fee deduction:** In this showcase, `fee_bps()` is a contract-reported economic safety parameter checked by the invariant gate (rather than deducted inside `deposit`/`withdraw`), keeping XLM round-trip conservation exact at `0` stroops for `vault_v2_good`.
+- **Rollback semantics & mainnet checklist:** For hackathon demo repeatability, `rollback_prod()` swaps `prev_prod_wasm` and `prod_wasm` (and the sandbox uses a single Friendbot key for both roles, while the canonical deployment uses separate `admin` and `guardian` keys). Mainnet hardening replaces the swap with a one-way rollback lock, wraps all sub-invocations with `try_invoke_contract` + `sac_balance == total_deposited` checks, adds `#[contractevent]` telemetry, and runs explicit Soroban TTL extension.
+- **Historical tx verification:** Older Testnet ledgers age out of Soroban RPC's ~7-day retention window; all 9 canonical proof transactions remain permanently verifiable on Horizon Testnet / Stellar Expert, and `npm run verify:testnet` executes a fresh 6-step proof live on Testnet at any time.
 
 ## License
 

@@ -1,0 +1,36 @@
+name: FleetSafe CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  contracts-and-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Run Soroban v30 contract test suite
+        run: cargo test
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install root and web dependencies
+        run: |
+          npm ci
+          npm --prefix web ci
+
+      - name: Typecheck and build web control plane
+        run: |
+          cd web
+          npx tsc --noEmit
+          npm run build
+
+      - name: Verify live canonical Stellar Testnet deployment
+        run: npm run verify:canonical

@@ -394,7 +394,7 @@ export default function App() {
       let managerId = sandboxManagerId;
       let currentTxs: ProofTx[] = sandboxTxs;
 
-      if (!managerId || (status && status.prodWasm !== CONFIG.wasms.vaultV1)) {
+      if (!managerId || (mode === 'sandbox' && status && status.prodWasm !== CONFIG.wasms.vaultV1)) {
         if (activeSigner.kind === 'ephemeral') {
           setBusyLabel('Step 1/5: Funding Testnet account via Friendbot...');
           await fundTestnetAccount(activeSigner.publicKey);
@@ -564,7 +564,7 @@ export default function App() {
                 disabled={isBusy}
               >
                 <Play size={13} />
-                Run 30s Live Demo (Canary -&gt; Rollback)
+                Run 1-Click Live Demo (Canary -&gt; Rollback)
               </button>
               <button
                 type="button"
@@ -800,7 +800,21 @@ export default function App() {
                           </td>
                           <td className="mono">v{vault.version}</td>
                           <td className="tabular">{formatBps(vault.feeBps)}</td>
-                          <td className="mono">{formatXlm(vault.sacBalance)}</td>
+                          <td className="mono">
+                            {formatXlm(vault.sacBalance)}
+                            {vault.role === 'canary' && vault.sacBalance > vault.totalDeposited && (
+                              <span
+                                style={{
+                                  display: 'block',
+                                  fontSize: '0.72rem',
+                                  color: 'var(--text-secondary)',
+                                }}
+                                title="Retained 0.01 XLM leak trapped during the rejected vault_v2_bad canary probe (ledger 6260271)"
+                              >
+                                (+0.01 XLM rejected-probe trace)
+                              </span>
+                            )}
+                          </td>
                           <td className="mono">{vault.releaseTag}</td>
                         </tr>
                       ))}
@@ -968,18 +982,14 @@ export default function App() {
                       : 'Requires candidate version > prod version and schema == 1'}
                   </span>
                 </div>
-                {lastProbe && (
-                  <CheckCircle2
-                    size={18}
-                    color={
-                      lastProbe.failureCode === 101 ||
-                      lastProbe.failureCode === 102 ||
-                      lastProbe.failureCode === 103
-                        ? 'var(--accent-danger)'
-                        : 'var(--accent-safe)'
-                    }
-                  />
-                )}
+                {lastProbe &&
+                  (lastProbe.failureCode === 101 ||
+                  lastProbe.failureCode === 102 ||
+                  lastProbe.failureCode === 103 ? (
+                    <AlertTriangle size={18} color="var(--accent-danger)" />
+                  ) : (
+                    <CheckCircle2 size={18} color="var(--accent-safe)" />
+                  ))}
               </li>
 
               <li className="invariant-row">
@@ -991,16 +1001,12 @@ export default function App() {
                       : 'Existing vault deposits must read back identically after ref swap'}
                   </span>
                 </div>
-                {lastProbe && (
-                  <CheckCircle2
-                    size={18}
-                    color={
-                      lastProbe.failureCode === 104 || lastProbe.failureCode === 111
-                        ? 'var(--accent-danger)'
-                        : 'var(--accent-safe)'
-                    }
-                  />
-                )}
+                {lastProbe &&
+                  (lastProbe.failureCode === 104 || lastProbe.failureCode === 111 ? (
+                    <AlertTriangle size={18} color="var(--accent-danger)" />
+                  ) : (
+                    <CheckCircle2 size={18} color="var(--accent-safe)" />
+                  ))}
               </li>
 
               <li className="invariant-row">
@@ -1087,7 +1093,9 @@ export default function App() {
                             ? 'Blocked'
                             : tx.outcome === 'passed'
                               ? 'Verified'
-                              : 'Staged'}
+                              : tx.step === 'deploy'
+                                ? 'Deployed'
+                                : 'Staged'}
                         </span>
                       </td>
                       <td style={{ fontWeight: 600 }}>{tx.label}</td>
@@ -1137,7 +1145,7 @@ export default function App() {
               <span className="invariant-detail">
                 Checks canonical deployment and runs a fresh Friendbot-funded 6-step CAP-85 proof
               </span>
-              <pre className="code-box">npm install &amp;&amp; npm run verify:testnet</pre>
+              <pre className="code-box">{'npm install\nnpm run verify:testnet'}</pre>
             </div>
           </div>
         </section>
