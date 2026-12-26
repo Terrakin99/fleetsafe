@@ -13,7 +13,7 @@
 - `contracts/manager`: `FleetSafeManager` owns two CAP-85 executable refs (`"canary"` and `"prod"` via `env.executable_refs()`) and deploys the fleet using `ContractExecutable::ExternalRef`.
 - `contracts/vault-v1`, `contracts/vault-v2-good`, `contracts/vault-v2-bad`: three standalone XLM SAC treasury vault WASMs sharing one storage layout so CAP-85 ref swaps keep state intact.
 - `probe_canary()` uses `env.try_invoke_contract` to isolate traps and enforces 4 on-chain invariants (version monotonicity + schema, pre-upgrade state continuity, real XLM SAC round-trip stroop conservation, and fee cap <= 500 bps).
-- `web/`: 100% static React + Vite SPA reading Stellar Testnet via Soroban RPC (`https://soroban-testnet.stellar.org`). Zero backend server or private keys.
+- `web/`: 100% static React + Vite SPA reading Stellar Testnet via Soroban RPC (`soroban-testnet.stellar.org`). Zero backend server or private keys.
 
 ## Guardrails & Landmines
 - Requires Rust `>= 1.91.0` with `wasm32v1-none` target and `stellar-cli >= 30.0.0` matching `soroban-sdk = "30.0.0"`.

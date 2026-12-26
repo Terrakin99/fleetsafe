@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ArrowUpRight,
+  Check,
   CheckCircle2,
+  Copy,
   Play,
   RefreshCw,
   RotateCcw,
@@ -69,6 +71,19 @@ export default function App() {
   const [busyLabel, setBusyLabel] = useState<string>('');
   const [notice, setNotice] = useState<NoticeState | null>(null);
   const [showQuickStart, setShowQuickStart] = useState<boolean>(true);
+  const [copiedKey, setCopiedKey] = useState<string>('');
+
+  const handleCopy = useCallback(async (key: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      window.setTimeout(() => {
+        setCopiedKey((prev) => (prev === key ? '' : prev));
+      }, 1800);
+    } catch {
+      // Ignore clipboard permission errors in restricted contexts
+    }
+  }, []);
 
   const activeManagerId = mode === 'showcase' ? CONFIG.canonical.managerId : sandboxManagerId;
   const activeTxs = mode === 'showcase' ? CONFIG.canonical.proofTxs : sandboxTxs;
@@ -375,6 +390,7 @@ export default function App() {
   const handleRunJudgeDemo = async () => {
     setMode('sandbox');
     setNotice(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
 
     try {
       let activeSigner = signer;
@@ -393,8 +409,20 @@ export default function App() {
 
       let managerId = sandboxManagerId;
       let currentTxs: ProofTx[] = sandboxTxs;
+      let needsFreshDeploy = !managerId;
 
-      if (!managerId || (mode === 'sandbox' && status && status.prodWasm !== CONFIG.wasms.vaultV1)) {
+      if (managerId) {
+        try {
+          const existing = await fetchFleetSnapshot(CONFIG.rpcUrl, managerId);
+          if (existing.status.prodWasm !== CONFIG.wasms.vaultV1) {
+            needsFreshDeploy = true;
+          }
+        } catch {
+          needsFreshDeploy = true;
+        }
+      }
+
+      if (needsFreshDeploy) {
         if (activeSigner.kind === 'ephemeral') {
           setBusyLabel('Step 1/5: Funding Testnet account via Friendbot...');
           await fundTestnetAccount(activeSigner.publicKey);
@@ -619,18 +647,20 @@ export default function App() {
                 onClick={handleConnectFreighter}
                 disabled={isBusy}
               >
-                <Wallet size={14} style={{ verticalAlign: '-2px', marginRight: 6 }} />
-                {signer?.kind === 'freighter' ? shortId(signer.publicKey) : 'Connect Freighter'}
+                <Wallet size={14} />
+                <span>{signer?.kind === 'freighter' ? shortId(signer.publicKey) : 'Connect Freighter'}</span>
               </button>
               <a
                 href={`${CONFIG.explorerContractBase}${activeManagerId || CONFIG.canonical.managerId}`}
                 target="_blank"
                 rel="noreferrer"
               >
-                Stellar Expert <ArrowUpRight size={13} style={{ verticalAlign: '-2px' }} />
+                <span>Stellar Expert</span>
+                <ArrowUpRight size={13} />
               </a>
               <a href="https://github.com/Terrakin99/fleetsafe" target="_blank" rel="noreferrer">
-                GitHub <ArrowUpRight size={13} style={{ verticalAlign: '-2px' }} />
+                <span>GitHub</span>
+                <ArrowUpRight size={13} />
               </a>
             </div>
           </div>
@@ -659,17 +689,17 @@ export default function App() {
               >
                 Launch live Testnet sandbox
               </button>
-            ) : (
+            ) : activeManagerId ? (
               <button
                 type="button"
                 className="secondary-btn"
                 onClick={() => refreshFleet(activeManagerId)}
-                disabled={isBusy || !activeManagerId}
+                disabled={isBusy}
               >
                 <RefreshCw size={14} />
                 Refresh RPC state
               </button>
-            )}
+            ) : null}
           </div>
         </section>
 
@@ -704,8 +734,17 @@ export default function App() {
                         rel="noreferrer"
                       >
                         {shortId(activeManagerId, 8, 8)}
-                      </a>{' '}
-                      (read directly from Soroban Testnet RPC)
+                      </a>
+                      <button
+                        type="button"
+                        className="copy-inline-btn"
+                        aria-label="Copy manager contract ID"
+                        onClick={() => handleCopy('manager', activeManagerId)}
+                      >
+                        {copiedKey === 'manager' ? <Check size={12} /> : <Copy size={12} />}
+                        {copiedKey === 'manager' ? 'Copied' : 'Copy ID'}
+                      </button>{' '}
+                      (live Soroban Testnet RPC)
                     </>
                   ) : (
                     'No sandbox fleet deployed in this browser session yet.'
@@ -765,6 +804,7 @@ export default function App() {
                   </div>
                 </div>
 
+                <p className="mobile-scroll-hint">Swipe table horizontally to inspect all columns.</p>
                 <div className="vault-table-wrap">
                   <table className="data-table">
                     <thead>
@@ -789,7 +829,7 @@ export default function App() {
                               {vault.role === 'canary' ? 'Canary' : `Prod #${idx}`}
                             </span>
                           </td>
-                          <td className="mono">
+                          <td className="mono nowrap">
                             <a
                               href={`${CONFIG.explorerContractBase}${vault.address}`}
                               target="_blank"
@@ -798,24 +838,24 @@ export default function App() {
                               {shortId(vault.address, 6, 5)}
                             </a>
                           </td>
-                          <td className="mono">v{vault.version}</td>
-                          <td className="tabular">{formatBps(vault.feeBps)}</td>
+                          <td className="mono nowrap">v{vault.version}</td>
+                          <td className="tabular nowrap">{formatBps(vault.feeBps)}</td>
                           <td className="mono">
-                            {formatXlm(vault.sacBalance)}
+                            <span className="nowrap">{formatXlm(vault.sacBalance)}</span>
                             {vault.role === 'canary' && vault.sacBalance > vault.totalDeposited && (
                               <span
-                                style={{
-                                  display: 'block',
-                                  fontSize: '0.72rem',
-                                  color: 'var(--text-secondary)',
-                                }}
-                                title="Retained 0.01 XLM leak trapped during the rejected vault_v2_bad canary probe (ledger 6260271)"
+                                className="probe-trace-note"
+                                title={
+                                  mode === 'showcase'
+                                    ? `Retained ${formatXlm(vault.sacBalance - vault.totalDeposited)} leak trapped during the rejected vault_v2_bad canary probe (ledger 6260271)`
+                                    : `Retained ${formatXlm(vault.sacBalance - vault.totalDeposited)} leak trapped during a rejected vault_v2_bad canary probe`
+                                }
                               >
-                                (+0.01 XLM rejected-probe trace)
+                                +{formatXlm(vault.sacBalance - vault.totalDeposited)} probe trace
                               </span>
                             )}
                           </td>
-                          <td className="mono">{vault.releaseTag}</td>
+                          <td className="mono nowrap">{vault.releaseTag}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -1065,7 +1105,9 @@ export default function App() {
               Launch your isolated sandbox above to generate live Testnet transactions here.
             </p>
           ) : (
-            <div className="vault-table-wrap">
+            <>
+              <p className="mobile-scroll-hint">Swipe table horizontally for ledger and Stellar Expert tx links.</p>
+              <div className="vault-table-wrap">
               <table className="data-table">
                 <thead>
                   <tr>
@@ -1116,6 +1158,7 @@ export default function App() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </section>
 
@@ -1128,7 +1171,7 @@ export default function App() {
                 Zero manual wallet creation or OS-specific shell scripts required
               </p>
             </div>
-            <Terminal size={18} color="var(--text-secondary)" />
+            <Terminal className="panel-head-icon" size={18} color="var(--text-secondary)" />
           </div>
 
           <div className="verify-block">
@@ -1137,7 +1180,18 @@ export default function App() {
               <span className="invariant-detail">
                 Runs real compiled CAP-85 vault WASMs inside soroban-env-host v30.0.1
               </span>
-              <pre className="code-box">cargo test</pre>
+              <div className="code-box-wrap">
+                <pre className="code-box">cargo test</pre>
+                <button
+                  type="button"
+                  className="code-copy-btn"
+                  aria-label="Copy cargo test command"
+                  onClick={() => handleCopy('cargo', 'cargo test')}
+                >
+                  {copiedKey === 'cargo' ? <Check size={12} /> : <Copy size={12} />}
+                  {copiedKey === 'cargo' ? 'Copied' : 'Copy'}
+                </button>
+              </div>
             </div>
 
             <div>
@@ -1145,7 +1199,18 @@ export default function App() {
               <span className="invariant-detail">
                 Checks canonical deployment and runs a fresh Friendbot-funded 6-step CAP-85 proof
               </span>
-              <pre className="code-box">{'npm install\nnpm run verify:testnet'}</pre>
+              <div className="code-box-wrap">
+                <pre className="code-box">{'npm install\nnpm run verify:testnet'}</pre>
+                <button
+                  type="button"
+                  className="code-copy-btn"
+                  aria-label="Copy live Testnet verification commands"
+                  onClick={() => handleCopy('verify', 'npm install\nnpm run verify:testnet')}
+                >
+                  {copiedKey === 'verify' ? <Check size={12} /> : <Copy size={12} />}
+                  {copiedKey === 'verify' ? 'Copied' : 'Copy'}
+                </button>
+              </div>
             </div>
           </div>
         </section>
@@ -1157,7 +1222,16 @@ export default function App() {
             FleetSafe &middot; Built with Soroban SDK 30.0.0 and Protocol 28 CAP-85 ExternalRef on
             Stellar Testnet
           </span>
-          <span className="mono">XLM SAC: {shortId(CONFIG.xlmSacId, 8, 6)}</span>
+          <span className="mono">
+            XLM SAC:{' '}
+            <a
+              href={`${CONFIG.explorerContractBase}${CONFIG.xlmSacId}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {shortId(CONFIG.xlmSacId, 8, 6)}
+            </a>
+          </span>
         </div>
       </footer>
     </div>
